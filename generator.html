@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generator Target AZ - Boyolali</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f1f1a;color:#fff;padding:16px}
+h1{font-size:22px;text-align:center}h1 span{color:#c9a86a}
+.box{background:#fff;color:#222;border-radius:16px;padding:16px;max-width:800px;margin:auto}
+label{font-size:13px;font-weight:bold;display:block;margin:12px 0 4px}
+select,input{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+canvas{width:100%;height:auto;background:#fff;border:2px dashed #ccc;border-radius:12px;margin-top:14px}
+button{width:100%;padding:16px;border:0;border-radius:30px;background:#c9a86a;font-weight:900;font-size:16px;margin-top:14px;cursor:pointer}
+#status{text-align:center;color:#c9a86a;font-size:13px}
+</style>
+</head>
+<body>
+<h1>🎯 Generator Target <span>AZ Boyolali</span></h1>
+<p id="status">Memuat...</p>
+<div class="box">
+<label>Tata Letak</label>
+<select id="layout">
+<option value="4">4 Target Standar</option>
+<option value="1">1 Target Besar</option>
+<option value="6">6 Target (2x3)</option>
+<option value="3v">Vegas 3-Spot</option>
+</select>
+<div class="row">
+<div><label>Warna Ring Luar (1)</label><input type="color" id="c1" value="#22d3ee"></div>
+<div><label>Warna Ring 2</label><input type="color" id="c2" value="#ffffff"></div>
+<div><label>Warna Ring 3</label><input type="color" id="c3" value="#ef4444"></div>
+<div><label>Warna Ring 4-6</label><input type="color" id="c456" value="#facc15"></div>
+</div>
+<label>Tulisan di bawah target</label>
+<input id="text" value="Created by Abu Zaid">
+<label>Gambar Tengah (opsional)</label>
+<input type="file" id="img" accept="image/*">
+<canvas id="cv" width="2000" height="2000"></canvas>
+<button id="dl">⬇️ DOWNLOAD PNG 4000px</button>
+<button id="test" style="background:#0f1f1a;color:#fff">✅ TES TOMBOL</button>
+</div>
+<script>
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var centerImg=null;
+function $(id){return document.getElementById(id)}
+function draw(scale){
+  var S=scale||2000, c=S/100; // 1cm = c px
+  if(cv.width!==S){cv.width=S;cv.height=S;}
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,S,S);
+  var layout=$('layout').value;
+  var pos=[];
+  if(layout=='4')pos=[[25,25],[75,25],[25,75],[75,75]];
+  else if(layout=='6')pos=[[25,17],[75,17],[25,50],[75,50],[25,83],[75,83]];
+  else if(layout=='3v')pos=[[50,28],[28,66],[72,66]];
+  else pos=[[50,50]];
+  var colors=[$('c1').value,$('c2').value,$('c3').value,$('c456').value,$('c456').value,$('c456').value];
+  pos.forEach(function(p){
+    var x=p[0]*c,y=p[1]*c, step=22.5*c/5;
+    var radii=[step*5,step*4,step*3,step*2,step*1,step*0.5];
+    for(var i=0;i<6;i++){
+      ctx.beginPath();ctx.arc(x,y,radii[i],0,Math.PI*2);
+      ctx.fillStyle=colors[i];ctx.fill();
+      ctx.lineWidth=2*c/10;ctx.strokeStyle='#000';ctx.stroke();
+    }
+    ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(var i=0;i<6;i++){
+      var rv=i+1, tr=rv==6?step*0.25:rv==5?step*0.75:step*(5-i)-step/2;
+      ctx.font='bold '+(1.3*c)+'px Arial';
+      ctx.fillText(rv,x+tr,y);
+    }
+    // plus tengah
+    ctx.beginPath();ctx.moveTo(x-step*0.12,y);ctx.lineTo(x+step*0.12,y);
+    ctx.moveTo(x,y-step*0.12);ctx.lineTo(x,y+step*0.12);ctx.stroke();
+    if(centerImg){
+      var s=5*c;ctx.drawImage(centerImg,x-s/2,y-s/2,s,s);
+    }
+    ctx.fillStyle='#888';ctx.font='bold '+(1.2*c)+'px Arial';
+    ctx.fillText($('text').value,x,y+24*c);
+  });
+  $('status').textContent='✅ Generator aktif - '+layout+' target';
+}
+['layout','c1','c2','c3','c456','text'].forEach(function(id){
+  $(id).addEventListener('input',function(){draw(2000)});
+  $(id).addEventListener('change',function(){draw(2000)});
+});
+$('img').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var im=new Image();im.onload=function(){centerImg=im;draw(2000)};
+  im.src=URL.createObjectURL(f);
+});
+$('test').onclick=function(){alert('Tombol BERFUNGSI ✅\nBerarti JavaScript jalan di HP kamu')};
+$('dl').onclick=function(){
+  $('status').textContent='Membuat PNG 4000px... tunggu';
+  setTimeout(function(){
+    draw(4000);
+    var a=document.createElement('a');
+    a.download='Target_AZ_'+Date.now()+'.png';
+    a.href=cv.toDataURL('image/png');a.click();
+    draw(2000);
+  },100);
+};
+draw(2000);
+</script>
+</body>
+</html>
