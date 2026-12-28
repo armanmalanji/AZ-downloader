@@ -77,6 +77,15 @@ Pengaturan Umum & Layout
     </div>
 </div>
 
+<div id="individualTargetPanel" class="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2">
+<label for="activeTargetSelect" class="block text-xs font-bold text-blue-900">🎯 Pilih target yang ingin diedit</label>
+<select id="activeTargetSelect" class="w-full border border-blue-200 rounded-lg p-2.5 text-sm font-bold bg-white">
+<option value="0">Target 1 — Kiri Atas</option><option value="1">Target 2 — Kanan Atas</option>
+<option value="2">Target 3 — Kiri Bawah</option><option value="3">Target 4 — Kanan Bawah</option>
+</select>
+<p class="text-[11px] text-blue-800">Pengaturan tipe, warna, ukuran, dan gambar custom berlaku hanya untuk target yang dipilih.</p>
+</div>
+
 <div id="outerColorContainer" class="hidden">
 <label class="block text-xs font-bold text-gray-700 mb-1.5">Warna Lingkaran Luar</label>
 <div class="flex items-center gap-3 bg-gray-50 border rounded-xl p-2">
@@ -335,6 +344,22 @@ threeRing: {
 innerImage: null, centerImage: null, cornerTL: null, cornerTR: null, cornerBL: null, cornerBR: null
 };
 
+// Empat konfigurasi target disimpan terpisah. Pengaturan umum/layout tetap bersama.
+const TARGET_SPECIFIC_KEYS = ['targetType','outerColor','outerDiameter','innerDiameter','showCenterDot','ringColors','ringTextColors','threeRing','innerImage','centerImage'];
+let activeTargetIndex = 0;
+function cloneTargetSettings(source) {
+    const copy = {};
+    TARGET_SPECIFIC_KEYS.forEach(k => copy[k] = (k === 'threeRing' || k === 'ringColors' || k === 'ringTextColors') ? JSON.parse(JSON.stringify(source[k])) : source[k]);
+    return copy;
+}
+let targetConfigs = Array.from({length:4}, () => cloneTargetSettings(appState));
+function saveActiveTarget() { targetConfigs[activeTargetIndex] = cloneTargetSettings(appState); }
+function loadActiveTarget(index) {
+    activeTargetIndex = index;
+    Object.assign(appState, cloneTargetSettings(targetConfigs[index]));
+    syncUI();
+}
+
 // --- FUNGSI UPDATE UI DARI STATE (Berguna saat Load Preset) ---
 function syncUI() {
 targetTypeSelect.value = appState.targetType;
@@ -400,6 +425,7 @@ targetTypeSelect.addEventListener('change', (e) => {
 });
 
 layoutSelect.addEventListener('change', (e) => { appState.layout = e.target.value; renderCanvas(); });
+document.getElementById('activeTargetSelect').addEventListener('change', e => { saveActiveTarget(); loadActiveTarget(parseInt(e.target.value, 10)); });
 outerDiameterInput.addEventListener('input', (e) => { appState.outerDiameter = parseFloat(e.target.value) || 40; renderCanvas(); });
 innerDiameterInput.addEventListener('input', (e) => { appState.innerDiameter = parseFloat(e.target.value) || 15; renderCanvas(); });
 showCenterCheck.addEventListener('change', (e) => {
@@ -425,7 +451,7 @@ for (let i = 1; i <= 6; i++) {
 
 // --- SAVE & LOAD PRESET ---
 btnSave.addEventListener('click', () => {
-    const saveData = { ...appState };
+    const saveData = { ...appState, targetConfigs: targetConfigs.map(c => { const out = {...c}; ['innerImage','centerImage'].forEach(k => delete out[k]); return out; }), activeTargetIndex };
     // Bersihkan objek gambar agar bisa dikonversi jadi teks (JSON)
     ['innerImage', 'centerImage', 'cornerTL', 'cornerTR', 'cornerBL', 'cornerBR'].forEach(k => delete saveData[k]);
     localStorage.setItem('AbuZaid_ArcheryPreset', JSON.stringify(saveData));
@@ -435,8 +461,12 @@ btnSave.addEventListener('click', () => {
 btnLoad.addEventListener('click', () => {
     const saved = localStorage.getItem('AbuZaid_ArcheryPreset');
     if (saved) {
-        Object.assign(appState, JSON.parse(saved));
-        syncUI();
+        const parsed = JSON.parse(saved);
+        Object.assign(appState, parsed);
+        if (Array.isArray(parsed.targetConfigs) && parsed.targetConfigs.length === 4) { targetConfigs = parsed.targetConfigs.map(c => ({...cloneTargetSettings(appState), ...c, innerImage:null, centerImage:null})); } else { targetConfigs = Array.from({length:4}, () => cloneTargetSettings(appState)); }
+        activeTargetIndex = Number.isInteger(parsed.activeTargetIndex) ? Math.max(0, Math.min(3, parsed.activeTargetIndex)) : 0;
+        document.getElementById('activeTargetSelect').value = activeTargetIndex;
+        loadActiveTarget(activeTargetIndex);
         alert('📥 Preset berhasil dimuat! (File gambar perlu diupload ulang jika ada)');
     } else {
         alert('Belum ada preset yang disimpan.');
@@ -527,11 +557,20 @@ function renderCanvas() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const DYNAMIC_LINE = (appState.lineWidthFactor * 0.1) * CM_TO_PX;
+    // Simpan perubahan editor, lalu render tiap posisi memakai konfigurasi masing-masing.
+    saveActiveTarget();
     const targets = getTargetPositions();
+    const sharedState = { ...appState };
     const halfArea = getHalfAreaOffset();
     const cornerOffset = halfArea - (4.5 * CM_TO_PX);
 
-    targets.forEach(pos => {
+    targets.forEach((pos, targetIndex) => {
+        // Mode 4 target: satu konfigurasi untuk setiap posisi. Layout lain tetap memakai konfigurasi aktif.
+        if (appState.layout === '4' && targetConfigs[targetIndex]) {
+            Object.assign(appState, sharedState, cloneTargetSettings(targetConfigs[targetIndex]));
+        } else {
+            Object.assign(appState, sharedState);
+        }
         const { x, y } = pos;
 
         if (appState.targetType === 'image') {
@@ -640,6 +679,7 @@ function renderCanvas() {
         drawSquareImage(ctx, appState.cornerBL, x - customCorner, y + customCorner, SIZE_CORNER, 'Pojok', '#f9fafb', '#d1d5db', 0.75 * CM_TO_PX, DYNAMIC_LINE);
         drawSquareImage(ctx, appState.cornerBR, x + customCorner, y + customCorner, SIZE_CORNER, 'Pojok', '#f9fafb', '#d1d5db', 0.75 * CM_TO_PX, DYNAMIC_LINE);
     });
+    Object.assign(appState, sharedState, cloneTargetSettings(targetConfigs[activeTargetIndex]));
 
     // Garis Potong 
     if (appState.showCutLines) {
