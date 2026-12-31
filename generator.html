@@ -271,13 +271,32 @@ Gambar Custom
 </div>
 
 <div class="w-full mt-6 space-y-3">
+<div class="bg-white border rounded-xl p-3 space-y-3 shadow-sm">
+  <div class="flex items-center justify-between gap-2"><strong class="text-sm">🧰 Alat editor</strong><span id="saveStatus" class="text-[11px] text-green-700">Autosave aktif</span></div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <button id="undoBtn" type="button" class="border rounded-lg py-2 text-xs font-bold disabled:opacity-40" disabled>↶ Undo</button>
+    <button id="redoBtn" type="button" class="border rounded-lg py-2 text-xs font-bold disabled:opacity-40" disabled>↷ Redo</button>
+    <button id="duplicateBtn" type="button" class="border rounded-lg py-2 text-xs font-bold">▣ Salin ke target berikut</button>
+    <button id="resetBtn" type="button" class="border border-red-200 text-red-700 rounded-lg py-2 text-xs font-bold">⟲ Reset desain</button>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <button id="exportProjectBtn" type="button" class="bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg py-2 text-xs font-bold">⬇ Ekspor proyek (.json)</button>
+    <button id="importProjectBtn" type="button" class="bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg py-2 text-xs font-bold">⬆ Impor proyek (.json)</button>
+    <input id="projectFileInput" type="file" accept=".json,application/json" class="hidden">
+  </div>
+  <p class="text-[10px] text-gray-500">File proyek menyimpan pengaturan dan layout. Untuk menjaga ukuran file tetap ringan, gambar yang diunggah perlu dipilih ulang setelah impor.</p>
+</div>
+<div class="bg-white border rounded-xl p-3 flex items-center justify-between gap-3">
+  <label for="exportResolution" class="text-xs font-bold">Resolusi ekspor PNG</label>
+  <select id="exportResolution" class="border rounded-lg p-2 text-xs font-bold"><option value="2000">2000 × 2000 px</option><option value="4000">4000 × 4000 px</option><option value="6000">6000 × 6000 px</option><option value="8000" selected>8000 × 8000 px (Ultra HD)</option></select>
+</div>
 <button id="downloadBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl transition shadow-lg flex justify-center items-center gap-2.5 text-lg">
 <span id="downloadText" class="flex items-center gap-2.5">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
 Unduh MMT Resolusi Ultra HD (8000px)
 </span>
 </button>
-<p class="text-xs text-center text-gray-500">Output PNG murni tanpa kompresi (Tunggu 2-4 detik saat menyimpan).</p>
+<p class="text-xs text-center text-gray-500">PNG kualitas tinggi. Resolusi besar membutuhkan RAM dan waktu proses lebih banyak.</p>
 </div>
 </div>
 
@@ -367,7 +386,7 @@ innerImage: null, centerImage: null, cornerTL: null, cornerTR: null, cornerBL: n
 };
 
 // Empat konfigurasi target disimpan terpisah. Pengaturan umum/layout tetap bersama.
-const TARGET_SPECIFIC_KEYS = ['targetType','outerColor','outerDiameter','innerDiameter','showCenterDot','ringColors','ringTextColors','threeRing','innerImage','centerImage'];
+const TARGET_SPECIFIC_KEYS = ['targetType','outerColor','outerDiameter','innerDiameter','showCenterDot','ringColors','ringTextColors','threeRing','innerImage','centerImage','cornerTL','cornerTR','cornerBL','cornerBR'];
 let activeTargetIndex = 0;
 let targetEditMode = 'shared';
 function cloneTargetSettings(source) {
@@ -511,7 +530,7 @@ for (let i = 1; i <= 6; i++) {
 
 // --- SAVE & LOAD PRESET ---
 btnSave.addEventListener('click', () => {
-    const saveData = { ...appState, targetEditMode, targetConfigs: targetConfigs.map(c => { const out = {...c}; ['innerImage','centerImage'].forEach(k => delete out[k]); return out; }), activeTargetIndex };
+    const saveData = { ...appState, targetEditMode, targetConfigs: targetConfigs.map(c => { const out = {...c}; ['innerImage','centerImage','cornerTL','cornerTR','cornerBL','cornerBR'].forEach(k => delete out[k]); return out; }), activeTargetIndex };
     // Bersihkan objek gambar agar bisa dikonversi jadi teks (JSON)
     ['innerImage', 'centerImage', 'cornerTL', 'cornerTR', 'cornerBL', 'cornerBR'].forEach(k => delete saveData[k]);
     localStorage.setItem('AbuZaid_ArcheryPreset', JSON.stringify(saveData));
@@ -810,28 +829,120 @@ inputConfigs.forEach(config => {
     });
 });
 
-// UNDUH GAMBAR
+// UNDUH GAMBAR: gunakan toBlob agar tidak membuat string base64 besar di memori.
 downloadBtn.addEventListener('click', () => {
     const originalHTML = downloadText.innerHTML;
-    downloadText.innerHTML = `Mengekspor Ultra-HD... Mohon Tunggu`;
+    const requestedSize = Math.max(1000, Math.min(8000, Number(document.getElementById('exportResolution').value) || 8000));
+    downloadText.textContent = `Menyiapkan PNG ${requestedSize}px...`;
     downloadBtn.disabled = true;
-
     setTimeout(() => {
         try {
-            const link = document.createElement('a');
-            link.download = `TargetPanahan_${Date.now()}.png`;
-            link.href = canvas.toDataURL('image/png', 1.0); 
-            link.click();
+            // Kanvas kerja sudah dirender pada resolusi penuh 8000px.
+            // Jika pengguna memilih ukuran lebih kecil, lakukan downsample untuk menghemat ukuran file.
+            let exportCanvas = canvas;
+            if (requestedSize !== canvas.width) {
+                exportCanvas = document.createElement('canvas');
+                exportCanvas.width = requestedSize; exportCanvas.height = requestedSize;
+                const exportCtx = exportCanvas.getContext('2d');
+                exportCtx.imageSmoothingEnabled = true; exportCtx.imageSmoothingQuality = 'high';
+                exportCtx.drawImage(canvas, 0, 0, requestedSize, requestedSize);
+            }
+            exportCanvas.toBlob(blob => {
+                if (!blob) { alert('Ekspor gagal. Coba resolusi lebih rendah atau tutup aplikasi lain.'); return; }
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = `TargetPanahan_${requestedSize}px_${Date.now()}.png`;
+                link.href = url; link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+            }, 'image/png');
         } catch (err) {
-            alert("Gagal memproses gambar. RAM mungkin tidak cukup.");
+            alert('Gagal memproses gambar. RAM mungkin tidak cukup. Coba resolusi 2000 atau 4000 px.');
         } finally {
-            downloadText.innerHTML = originalHTML; downloadBtn.disabled = false;
+            setTimeout(() => { downloadText.innerHTML = originalHTML; downloadBtn.disabled = false; }, 800);
         }
-    }, 300); 
+    }, 100);
+});
+
+// RIWAYAT EDITOR (Undo/Redo) dan autosave pengaturan.
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+const saveStatus = document.getElementById('saveStatus');
+let history = [], historyIndex = -1, historyLock = false, autoSaveTimer = null;
+function cleanProjectData() {
+    saveActiveTarget();
+    const clean = obj => { const c = JSON.parse(JSON.stringify(obj)); ['innerImage','centerImage','cornerTL','cornerTR','cornerBL','cornerBR'].forEach(k => delete c[k]); return c; };
+    const global = clean(appState);
+    return {version:2, appState:global, targetEditMode, activeTargetIndex,
+      targetConfigs:targetConfigs.map(clean), savedAt:new Date().toISOString()};
+}
+function applyProject(data) {
+    if (!data || !data.appState || !Array.isArray(data.targetConfigs)) throw new Error('Struktur proyek tidak valid.');
+    const allowedLayouts=['4','6std','9','1','3v','6'];
+    const allowedTypes=['6ring','3ring','image'];
+    const next=JSON.parse(JSON.stringify(data.appState));
+    if (!allowedLayouts.includes(next.layout) || !allowedTypes.includes(next.targetType)) throw new Error('Tipe layout/target tidak dikenal.');
+    Object.assign(appState, next);
+    targetEditMode=data.targetEditMode==='custom'?'custom':'shared';
+    targetConfigs=Array.from({length:9},(_,i)=>({...cloneTargetSettings(appState),...(data.targetConfigs[i]||{})}));
+    activeTargetIndex=Math.max(0,Math.min(8,Number(data.activeTargetIndex)||0));
+    ['innerImage','centerImage','cornerTL','cornerTR','cornerBL','cornerBR'].forEach(k=>appState[k]=null);
+    targetConfigs.forEach(c=>['innerImage','centerImage'].forEach(k=>c[k]=null));
+    syncUI();
+}
+function pushHistory() {
+    if(historyLock) return;
+    const snap=JSON.stringify(cleanProjectData());
+    if(history[historyIndex]===snap) return;
+    history=history.slice(0,historyIndex+1); history.push(snap);
+    if(history.length>40) history.shift();
+    historyIndex=history.length-1; updateHistoryButtons(); scheduleAutoSave();
+}
+function updateHistoryButtons(){undoBtn.disabled=historyIndex<=0; redoBtn.disabled=historyIndex>=history.length-1;}
+function restoreHistory(index){ if(index<0||index>=history.length)return; historyLock=true; try{applyProject(JSON.parse(history[index]));historyIndex=index;}catch(e){console.warn(e);} historyLock=false;updateHistoryButtons(); }
+undoBtn.addEventListener('click',()=>restoreHistory(historyIndex-1));
+redoBtn.addEventListener('click',()=>restoreHistory(historyIndex+1));
+function scheduleAutoSave(){
+    clearTimeout(autoSaveTimer); saveStatus.textContent='Menyimpan otomatis…';
+    autoSaveTimer=setTimeout(()=>{try{localStorage.setItem('AbuZaid_ArcheryAutosaveV2',JSON.stringify(cleanProjectData()));saveStatus.textContent='Autosave tersimpan';}catch(e){saveStatus.textContent='Penyimpanan otomatis penuh';}},500);
+}
+// Catat perubahan setelah event input/change pada kontrol pengaturan.
+document.querySelectorAll('input, select').forEach(el=>{
+    if(['projectFileInput'].includes(el.id)) return;
+    el.addEventListener('change',()=>setTimeout(pushHistory,0));
+});
+document.getElementById('duplicateBtn').addEventListener('click',()=>{
+    saveActiveTarget(); const count=getEditableTargetCount();
+    if(count<2){alert('Layout ini hanya memiliki satu target.');return;}
+    const next=(activeTargetIndex+1)%count;
+    targetConfigs[next]=cloneTargetSettings(targetConfigs[activeTargetIndex]);
+    if(targetEditMode==='shared') targetConfigs.forEach((_,i)=>targetConfigs[i]=cloneTargetSettings(targetConfigs[activeTargetIndex]));
+    activeTargetIndex=next; loadActiveTarget(next); pushHistory(); alert(`Pengaturan disalin ke Target ${next+1}.`);
+});
+document.getElementById('resetBtn').addEventListener('click',()=>{
+    if(!confirm('Reset seluruh pengaturan desain ke kondisi awal?'))return;
+    const defaults={targetType:'6ring',layout:'4',outerColor:'#3b82f6',outerDiameter:40,innerDiameter:15,showCenterDot:false,showCrosshair:false,showCutLines:true,lineWidthFactor:1,watermarkText:'Created by Abu Zaid',showWatermark:false,ringColors:['#22d3ee','#ffffff','#ef4444','#facc15','#facc15','#facc15'],ringTextColors:Array(6).fill('#000000'),threeRing:{diameters:[60,40,20],colors:['#22d3ee','#facc15','#ef4444'],textColors:Array(3).fill('#000000')},innerImage:null,centerImage:null,cornerTL:null,cornerTR:null,cornerBL:null,cornerBR:null};
+    Object.assign(appState,defaults);targetEditMode='shared';activeTargetIndex=0;targetConfigs=Array.from({length:9},()=>cloneTargetSettings(appState));
+    inputConfigs.forEach(c=>{const input=document.getElementById(c.input);if(input)input.value='';const b=document.getElementById(c.clear);if(b)b.classList.add('hidden');});
+    syncUI();pushHistory();
+});
+document.getElementById('exportProjectBtn').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(cleanProjectData(),null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`Proyek_Target_Panahan_${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+});
+document.getElementById('importProjectBtn').addEventListener('click',()=>document.getElementById('projectFileInput').click());
+document.getElementById('projectFileInput').addEventListener('change',async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{const data=JSON.parse(await file.text());pushHistory();applyProject(data);pushHistory();alert('Proyek berhasil dimuat. Gambar perlu diunggah ulang.');}
+    catch(err){alert('File proyek tidak dapat dibaca: '+err.message);}finally{e.target.value='';}
 });
 
 // INIT
 syncUI();
+try {
+    const auto=localStorage.getItem('AbuZaid_ArcheryAutosaveV2');
+    if(auto){const parsed=JSON.parse(auto);if(parsed && parsed.appState){applyProject(parsed);}}
+} catch(e) { console.warn('Autosave tidak dapat dipulihkan',e); }
+pushHistory();
 
 </script>
 </body>

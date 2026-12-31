@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AZ Download Center - Boyolali | 6 Aplikasi Gratis + Generator Target</title>
+<title>AZ Download Center - Boyolali | 7 Aplikasi Gratis + Generator Target</title>
 <meta name="description" content="AZ Download Center Boyolali - Al-Qur'an Digital, Scoring Panahan, Dzikir, Arcade Nusantara, Generator Target. Gratis, scan QR langsung pakai.">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
 <script>
@@ -17,7 +17,10 @@ body{background:#0f1f1a;color:#fff;line-height:1.6}
 a{text-decoration:none}
 .container{max-width:1100px;margin:auto;padding:0 18px}
 nav{position:fixed;top:0;left:0;right:0;background:#0f1f1a;z-index:99;border-bottom:1px solid #c9a86a55}
-nav .container{display:flex;justify-content:space-between;align-items:center;height:68px}
+nav .container{display:flex;justify-content:space-between;align-items:center;min-height:68px;gap:12px}
+.nav-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.nav-actions .btn{padding:8px 13px;font-size:13px;white-space:nowrap}
+.btn-live{background:#b83232;color:#fff}
 .logo{font-weight:900}.logo span{color:#c9a86a}.logo small{display:block;font-size:10px;color:#aaa;letter-spacing:2px}
 .btn{display:inline-block;background:#c9a86a;color:#0f1f1a;padding:12px 22px;border-radius:30px;font-weight:800;border:0;cursor:pointer}
 .btn-white{background:#fff}.btn-outline{background:transparent;border:2px solid #c9a86a;color:#c9a86a}
@@ -43,18 +46,40 @@ h2{text-align:center;font-size:30px}h2 span{color:#c9a86a}
 .stats{background:#fff;color:#0f1f1a;border-radius:20px;padding:20px;margin-bottom:22px;text-align:center}
 footer{text-align:center;padding:24px;color:#888;font-size:13px}
 footer a{color:#c9a86a;font-weight:700}
+
+/* Mini Player MASS FM */
+.live-bar{position:fixed;left:12px;right:12px;bottom:14px;max-width:520px;margin:auto;background:#1a2f28;border:2px solid #c9a86a;border-radius:18px;padding:10px 14px;display:none;align-items:center;gap:12px;z-index:100;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.live-bar.show{display:flex}
+.live-play{width:42px;height:42px;border-radius:50%;border:0;background:#c9a86a;color:#0f1f1a;font-size:18px;font-weight:900;cursor:pointer;flex-shrink:0}
+.live-info{flex:1;min-width:0}
+.live-info b{display:block;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-info small{font-size:11px;color:#c9a86a}
+.live-close{background:transparent;border:0;color:#aaa;font-size:18px;cursor:pointer;padding:4px 6px}
+.live-dot{display:inline-block;width:8px;height:8px;background:#e53935;border-radius:50%;margin-right:5px}
+body.has-player{padding-bottom:84px}
+
+@media (max-width:600px){
+ nav .container{min-height:76px;align-items:center}
+ .logo small{font-size:8px;letter-spacing:1px}
+ .nav-actions{gap:5px}
+ .nav-actions .btn{padding:7px 9px;font-size:11px}
+}
 </style>
 </head>
 <body>
 <nav><div class="container">
 <div class="logo">AZ <span>DOWNLOAD CENTER</span><small>BOYOLALI • GRATIS • TANPA LOGIN</small></div>
-<a href="generator.html" class="btn" style="padding:8px 16px">🎯 Generator</a>
+<div class="nav-actions">
+<a href="generator.html" class="btn">🎯 Generator</a>
+<a href="massfm.html" class="btn btn-white">📻 Mass FM</a>
+<button type="button" id="btnNavLive" class="btn btn-live">🔴 Live Streaming</button>
+</div>
 </div></nav>
 
 <header class="hero"><div class="container">
 <div class="badge">📍 BOYOLALI • JAWA TENGAH • 100% GRATIS</div>
-<h1>AZ Download Center<br><span>6 Aplikasi + Generator Target</span></h1>
-<p><b>Al-Qur'an Digital, 3 Scoring Panahan, Dzikir Pagi & Petang, Arcade Nusantara, + Generator Target.</b> Scan QR / klik tombol, langsung kebuka di HP. Tanpa Play Store, tanpa login.</p>
+<h1>AZ Download Center<br><span>7 Aplikasi + Generator Target</span></h1>
+<p><b>Al-Qur'an Digital, 3 Scoring Panahan, Dzikir Pagi & Petang, Arcade Nusantara, Mass FM, + Generator Target.</b> Scan QR / klik tombol, langsung kebuka di HP. Tanpa Play Store, tanpa login.</p>
 <div class="btns">
 <a href="#download" class="btn">⬇️ Lihat Semua Aplikasi</a>
 <a href="generator.html" class="btn btn-white">🎯 Buka Generator Target</a>
@@ -64,7 +89,7 @@ footer a{color:#c9a86a;font-weight:700}
 </div></header>
 
 <section id="download" style="background:#12241e"><div class="container">
-<h2>Download <span>6 Aplikasi Gratis</span></h2>
+<h2>Download <span>7 Aplikasi Gratis</span></h2>
 <p class="sub">Scan QR pakai kamera HP atau klik tombolnya.</p>
 
 <div class="stats">
@@ -95,6 +120,17 @@ footer a{color:#c9a86a;font-weight:700}
 <footer>AZ Download Center — Boyolali, Jawa Tengah<br>Dibuat oleh Abu Zaid • 100% Gratis • Tanpa Login • Tanpa Iklan<br>
 <a href="generator.html">🎯 Generator Target</a></footer>
 
+<!-- Mini Player Live Streaming MASS FM -->
+<div class="live-bar" id="liveBar">
+  <button type="button" class="live-play" id="livePlayBtn" aria-label="Putar atau jeda radio">▶</button>
+  <div class="live-info">
+    <b><span class="live-dot"></span>Radio MASS FM Sragen 88.0 MHz</b>
+    <small id="liveStatus">Siap diputar</small>
+  </div>
+  <button type="button" class="live-close" id="liveCloseBtn" aria-label="Tutup player">✕</button>
+  <audio id="liveAudio" preload="none"></audio>
+</div>
+
 <script>
 var APPS=[
 {id:'quran',icon:'📖',tag:'PALING DICARI',name:"Al-Qur'an Digital Online Pro",desc:'30 Juz lengkap, terjemahan, audio murottal, mode malam.',url:'https://armanmalanji.github.io/Alquran-digital-online-pro/'},
@@ -102,7 +138,8 @@ var APPS=[
 {id:'perdana',icon:'🏆',tag:'SCORING',name:'Perdana Scoring App',desc:'Daftar peserta, input nilai, rekap otomatis.',url:'https://armanmalanji.github.io/Perdana-Scoring-App/'},
 {id:'az',icon:'📊',tag:'PALING DIPAKAI ⭐',name:'AZ Scoring Rimayah',desc:'Scoring Horsebow, input cepat, live ranking.',url:'https://armanmalanji.github.io/AZ-Scoring-Rimayah/',hot:1},
 {id:'arcade',icon:'🎮',tag:'GAME',name:'Arcade Nusantara',desc:'Game arcade tema Nusantara, aman buat anak.',url:'https://armanmalanji.github.io/Arcade-Nusantata/'},
-{id:'dzikir',icon:'🤲',tag:'HARIAN',name:'Dzikir Pagi & Petang',desc:'Dzikir lengkap Arab + latin + arti.',url:'https://armanmalanji.github.io/Dzikir-pagi-dan-petang/'}
+{id:'dzikir',icon:'🤲',tag:'HARIAN',name:'Dzikir Pagi & Petang',desc:'Dzikir lengkap Arab + latin + arti.',url:'https://armanmalanji.github.io/Dzikir-pagi-dan-petang/'},
+{id:'massfm',icon:'📻',tag:'RADIO',name:'Mass FM',desc:'Dengarkan siaran radio Mass FM langsung dari HP.',url:'massfm.html'}
 ];
 var stats={visits:0,clicks:{}};
 try{stats=JSON.parse(localStorage.getItem('AZ_STATS')||'{"visits":0,"clicks":{}}')}catch(e){}
@@ -124,6 +161,53 @@ function render(){
  });
 }
 save();render();
+
+/* Logic Mini Player MASS FM */
+var STREAM_URL = 'http://static-s5.xajist.com:8522/stream';
+var liveBar = document.getElementById('liveBar');
+var liveAudio = document.getElementById('liveAudio');
+var livePlayBtn = document.getElementById('livePlayBtn');
+var liveStatus = document.getElementById('liveStatus');
+var btnNavLive = document.getElementById('btnNavLive');
+var liveCloseBtn = document.getElementById('liveCloseBtn');
+
+liveAudio.src = STREAM_URL;
+
+function toggleLiveRadio() {
+  liveBar.classList.add('show');
+  document.body.classList.add('has-player');
+  if (liveAudio.paused) {
+    liveStatus.textContent = 'Menghubungkan…';
+    liveAudio.play().then(function() {
+      livePlayBtn.textContent = 'Ⅱ';
+      liveStatus.textContent = 'Sedang diputar • Live';
+      gaEvent('play_radio', { station: 'MASS FM 88.0 MHz' });
+    }).catch(function() {
+      livePlayBtn.textContent = '▶';
+      liveStatus.textContent = 'Gagal diputar (cek koneksi / blokir HTTP di HTTPS)';
+    });
+  } else {
+    liveAudio.pause();
+    livePlayBtn.textContent = '▶';
+    liveStatus.textContent = 'Dijeda';
+  }
+}
+
+btnNavLive.onclick = toggleLiveRadio;
+livePlayBtn.onclick = toggleLiveRadio;
+
+liveCloseBtn.onclick = function() {
+  liveAudio.pause();
+  livePlayBtn.textContent = '▶';
+  liveBar.classList.remove('show');
+  document.body.classList.remove('has-player');
+};
+
+liveAudio.addEventListener('error', function() {
+  liveStatus.textContent = 'Siaran tidak tersedia';
+  livePlayBtn.textContent = '▶';
+});
 </script>
 </body>
 </html>
+```[cite: 1, 2]
