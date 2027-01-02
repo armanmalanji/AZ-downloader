@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radio Islam AZ - 30+ Radio Islam Indonesia</title>
+<meta name="description" content="Dengarkan 30+ Radio Islam Indonesia, mulai dari Radio MASS Sragen. Gratis, langsung dari HP.">
+<meta name="theme-color" content="#0f1f1a">
+<link rel="manifest" href="manifest-radio.json">
+<link rel="icon" href="icon-radio.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-radio.svg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f1f1a;color:#fff;line-height:1.6;min-height:100vh}
+.container{max-width:640px;margin:auto;padding:0 16px 30px}
+nav{position:sticky;top:0;background:#0f1f1a;z-index:99;border-bottom:1px solid #c9a86a55}
+nav .container{display:flex;justify-content:space-between;align-items:center;min-height:64px;padding-bottom:0}
+.logo{font-weight:900}.logo span{color:#c9a86a}
+.logo small{display:block;font-size:9px;color:#aaa;letter-spacing:2px}
+.btn{display:inline-block;background:#c9a86a;color:#0f1f1a;padding:11px 18px;border-radius:30px;font-weight:800;border:0;cursor:pointer;text-decoration:none;font-size:14px}
+.btn-white{background:#fff}
+.hero{text-align:center;padding:28px 0 18px}
+.badge{background:#c9a86a;color:#0f1f1a;padding:6px 16px;border-radius:20px;font-weight:900;font-size:12px;display:inline-block}
+.hero h1{font-size:34px;line-height:1.15;margin:14px 0 8px}
+.hero h1 span{color:#c9a86a}
+.hero p{color:#ddd;font-size:14px}
+#installBtn{display:none;width:100%;margin-top:16px;padding:16px;font-size:16px;background:#22c55e;color:#fff}
+.radio-box{background:#1a2f28;border:2px solid #c9a86a;border-radius:20px;padding:16px;margin-top:18px}
+.radio-box h2{color:#c9a86a;text-align:center;font-size:17px;margin-bottom:12px}
+.tips{background:#1a2f28;border-radius:16px;padding:16px;margin-top:16px;font-size:13px;color:#ddd}
+.tips b{color:#c9a86a}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+footer{text-align:center;padding:22px 0 6px;color:#888;font-size:12px}
+footer a{color:#c9a86a;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+
+<nav><div class="container">
+<div class="logo">AZ <span>RADIO ISLAM</span><small>BOYOLALI • GRATIS</small></div>
+<a href="index.html" class="btn">⬅ Kembali</a>
+</div></nav>
+
+<div class="container">
+<header class="hero">
+<div class="badge">📻 30+ RADIO ISLAM INDONESIA</div>
+<h1>Radio Islam <span>AZ</span></h1>
+<p>Dengarkan siaran radio Islam langsung dari HP.<br>Mulai dari <b>Radio MASS Sragen</b>, bisa ganti radio lain dari playlist di bawah.</p>
+<button id="installBtn">📲 INSTALL APLIKASI RADIO</button>
+</header>
+
+<!-- Widget Playlist 30+ Radio Islam — RadioOnline.id -->
+<div class="radio-box">
+<h2>📻 Pilih &amp; Putar Radio</h2>
+<div class="ro-widget-playlist" data-station="radio-mass-sragen" data-theme="dark"><a href="https://www.radioonline.id/">Streaming Radio Islam Indonesia — RadioOnline.id</a></div>
+</div>
+<script src="https://www.radioonline.id/js/widget.js" async></script>
+<!-- Akhir Widget RadioOnline.id -->
+
+<div class="tips" id="installTips">
+<b>📱 Cara install di HP:</b><br>
+1. Buka halaman ini di Chrome<br>
+2. Klik tombol hijau <b>Install Aplikasi</b> kalau muncul<br>
+3. Kalau nggak muncul: titik 3 → <b>Install aplikasi / Tambahkan ke Layar Utama</b>
+</div>
+
+<div class="btns">
+<a href="index.html" class="btn btn-white">🏠 AZ Download Center</a>
+<a href="generator.html" class="btn">🎯 Generator Target</a>
+</div>
+
+<footer>AZ Radio Islam — Boyolali, Jawa Tengah<br>
+Streaming oleh <a href="https://www.radioonline.id/" target="_blank">RadioOnline.id</a></footer>
+</div>
+
+<script>
+/* PWA: Service Worker */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw-radio.js').catch(function(e){console.log(e)});
+  });
+}
+/* PWA: Tombol Install */
+var deferredPrompt=null;
+var installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  deferredPrompt=e;
+  installBtn.style.display='block';
+});
+installBtn.onclick=function(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(){
+    deferredPrompt=null;
+    installBtn.style.display='none';
+  });
+};
+window.addEventListener('appinstalled',function(){
+  installBtn.style.display='none';
+  document.getElementById('installTips').innerHTML='<b>✅ Aplikasi sudah terinstall</b><br>Buka dari icon Radio Islam AZ di layar utama HP kamu.';
+});
+if(window.matchMedia('(display-mode: standalone)').matches){
+  document.getElementById('installTips').style.display='none';
+}
+</script>
+</body>
+</html>
